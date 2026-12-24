@@ -20,6 +20,8 @@ spring:
       max-request-size: 5MB
 
 server:
+  compression:
+    enabled: true
   servlet:
     session:
       timeout: 7d
