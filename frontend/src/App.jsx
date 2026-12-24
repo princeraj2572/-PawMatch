@@ -43,12 +43,13 @@ export default function App() {
 
 function Header() {
   const { signOut } = useSession()
+  const { unread } = useLive()
   return (
     <header className="header">
       <Link to="/discover" className="brand">PawMatch</Link>
       <nav aria-label="Main">
         <NavLink to="/discover"><Icon name="discover" />Discover</NavLink>
-        <NavLink to="/matches"><Icon name="matches" />Matches</NavLink>
+        <NavLink to="/matches"><Icon name="matches" />Matches{unread > 0 && <span className="badge">{unread}<span className="visually-hidden"> unread</span></span>}</NavLink>
         <NavLink to="/pets"><Icon name="pets" />My pets</NavLink>
       </nav>
       <button className="link" onClick={signOut}>Sign out</button>

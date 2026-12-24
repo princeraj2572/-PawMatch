@@ -8,5 +8,9 @@ export const merge = (old, added) =>
 export const startsRun = (previous, message) =>
   !previous || previous.senderId !== message.senderId || new Date(message.sentAt) - new Date(previous.sentAt) > FIVE_MINUTES
 
+/** Whether the newest message of a match came from the other owner and hasn't been read. */
+export const isUnread = (match, newest, ownerId) =>
+  !!newest && newest.senderId !== ownerId && newest.id > match.readUpTo
+
 export const startsDay = (previous, message) =>
   !previous || new Date(previous.sentAt).toDateString() !== new Date(message.sentAt).toDateString()

@@ -86,6 +86,8 @@ class MatchService {
 		Match match = matches.save(new Match(mine, target));
 		Long theirOwnerId = target.getOwner().getId();
 		events.publishEvent(new Delivery(theirOwnerId, "MATCH", MatchView.of(match, theirOwnerId)));
+		// This owner sees the match in the reply, but their other tabs and devices don't.
+		events.publishEvent(new Delivery(ownerId, "REFRESH", null));
 		return MatchView.of(match, ownerId);
 	}
 

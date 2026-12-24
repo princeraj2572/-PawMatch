@@ -9,6 +9,7 @@ import com.pawmatch.match.MatchRepository;
 import com.pawmatch.realtime.Delivery;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import org.springframework.context.ApplicationEventPublisher;
@@ -18,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -48,6 +50,9 @@ class ChatController {
 			message = "Use 1,000 characters or fewer") String body) {
 	}
 
+	record ReadForm(@NotNull Long messageId) {
+	}
+
 	/** One page of the conversation, oldest first, ending just before the given message. */
 	@GetMapping("/matches/{matchId}/messages")
 	List<Message> history(@CurrentOwner Long ownerId, @PathVariable Long matchId,
@@ -72,6 +77,17 @@ class ChatController {
 		events.publishEvent(new Delivery(match.getPetA().getOwner().getId(), "MESSAGE", message));
 		events.publishEvent(new Delivery(match.getPetB().getOwner().getId(), "MESSAGE", message));
 		return message;
+	}
+
+	record Read(Long matchId, Long messageId) {
+	}
+
+	/** Marks everything up to and including one message as read by this owner. */
+	@PutMapping("/matches/{matchId}/read")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void read(@CurrentOwner Long ownerId, @PathVariable Long matchId, @Valid @RequestBody ReadForm form) {
+		match(matchId, ownerId).markRead(ownerId, form.messageId());
+		events.publishEvent(new Delivery(ownerId, "READ", new Read(matchId, form.messageId())));
 	}
 
 	private Match match(Long matchId, Long ownerId) {

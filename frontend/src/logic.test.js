@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { merge, startsRun } from './messages.js'
+import { isUnread, merge, startsRun } from './messages.js'
 import { age } from './pet.js'
 import { swipeDirection } from './swipe.js'
 
@@ -29,6 +29,14 @@ test('a run ends when the sender changes or five minutes pass', () => {
   assert.equal(startsRun(at(1, '00'), at(1, '04')), false)
   assert.equal(startsRun(at(1, '00'), at(1, '06')), true)
   assert.equal(startsRun(at(1, '00'), at(2, '01')), true)
+})
+
+test('only a newer message from the other owner is unread', () => {
+  const match = { readUpTo: 5 }
+  assert.equal(isUnread(match, undefined, 1), false)
+  assert.equal(isUnread(match, { id: 6, senderId: 2 }, 1), true)
+  assert.equal(isUnread(match, { id: 5, senderId: 2 }, 1), false)
+  assert.equal(isUnread(match, { id: 6, senderId: 1 }, 1), false)
 })
 
 test('ages read naturally', () => {

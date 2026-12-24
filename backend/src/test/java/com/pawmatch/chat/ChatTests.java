@@ -15,6 +15,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import com.pawmatch.Fixtures;
 import com.pawmatch.TestcontainersConfiguration;
@@ -63,6 +64,8 @@ class ChatTests {
 
 	private BlockingQueue<String> bensEvents;
 
+	private BlockingQueue<String> ashasEvents;
+
 	@BeforeEach
 	void matchTwoPets() throws Exception {
 		Owner ashaOwner = fixtures.owner();
@@ -73,6 +76,7 @@ class ChatTests {
 		ben = new Browser(benOwner);
 		stranger = new Browser(fixtures.owner());
 		bensEvents = ben.listen();
+		ashasEvents = asha.listen();
 
 		ben.post("/api/pets/%d/swipes".formatted(bensPet), "{\"targetId\": %d, \"liked\": true}".formatted(ashasPet));
 		String result = asha
@@ -85,6 +89,8 @@ class ChatTests {
 	void pushesMatchesAndMessagesToTheOtherOwner() throws Exception {
 		assertThat(bensEvents.poll(5, TimeUnit.SECONDS)).contains("\"type\":\"MATCH\"", "\"name\":\"Beagle\"")
 			.doesNotContain("ownerId", "\"coat\":null");
+		// Asha made the match, so only her other tabs need telling.
+		assertThat(ashasEvents.poll(5, TimeUnit.SECONDS)).contains("\"type\":\"REFRESH\"");
 
 		assertThat(asha.post(messagesUrl, "{\"body\": \" Park at 5? 🐾 \"}").statusCode()).isEqualTo(201);
 
@@ -112,6 +118,38 @@ class ChatTests {
 		assertThat(stranger.post(messagesUrl, "{\"body\": \"hi\"}").statusCode()).isEqualTo(404);
 		assertThat(stranger.get("/api/messages/latest").body()).isEqualTo("[]");
 		assertThat(asha.post(messagesUrl, "{\"body\": \"  \"}").statusCode()).isEqualTo(400);
+	}
+
+	@Test
+	void remembersWhatEachOwnerHasRead() throws Exception {
+		String first = idOf(ben.post(messagesUrl, "{\"body\": \"hi\"}"));
+		String second = idOf(ben.post(messagesUrl, "{\"body\": \"there\"}"));
+		String readUrl = messagesUrl.replace("/messages", "/read");
+		assertThat(asha.get("/api/matches").body()).contains("\"readUpTo\":0");
+
+		assertThat(asha.put(readUrl, "{\"messageId\": %s}".formatted(second)).statusCode()).isEqualTo(204);
+		assertThat(Stream.generate(this::nextForAsha).limit(4)).last().asString()
+			.contains("\"type\":\"READ\"", "\"messageId\":" + second);
+		// An older tab catching up must not make newer messages unread again.
+		asha.put(readUrl, "{\"messageId\": %s}".formatted(first));
+
+		assertThat(asha.get("/api/matches").body()).contains("\"readUpTo\":" + second);
+		assertThat(ben.get("/api/matches").body()).contains("\"readUpTo\":0");
+		assertThat(stranger.put(readUrl, "{\"messageId\": %s}".formatted(second)).statusCode()).isEqualTo(404);
+	}
+
+	/** Asha hears about her match and Ben's two messages before anything else. */
+	private String nextForAsha() {
+		try {
+			return ashasEvents.poll(5, TimeUnit.SECONDS);
+		}
+		catch (InterruptedException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
+	private static String idOf(HttpResponse<String> message) {
+		return message.body().replaceAll("^.*?\"id\":(\\d+).*", "$1");
 	}
 
 	@Test
@@ -195,6 +233,12 @@ class ChatTests {
 			return send(HttpRequest.newBuilder()
 				.header("Content-Type", "application/json")
 				.POST(HttpRequest.BodyPublishers.ofString(json)), path);
+		}
+
+		HttpResponse<String> put(String path, String json) throws Exception {
+			return send(HttpRequest.newBuilder()
+				.header("Content-Type", "application/json")
+				.PUT(HttpRequest.BodyPublishers.ofString(json)), path);
 		}
 
 		BlockingQueue<String> listen() throws Exception {

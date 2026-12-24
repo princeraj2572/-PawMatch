@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router'
 import Chat from '../components/Chat.jsx'
 import PetPicture from '../components/PetPicture.jsx'
 import { useLive } from '../live.jsx'
+import { isUnread } from '../messages.js'
 import { useSession } from '../session.jsx'
 import { useTitle } from '../title.js'
 
@@ -43,10 +44,11 @@ export default function Matches() {
         <ul>
           {sorted.map((match) => (
             <li key={match.id}>
-              <Link to={`/matches/${match.id}`} aria-current={match === open ? 'page' : undefined}>
+              <Link to={`/matches/${match.id}`} aria-current={match === open ? 'page' : undefined}
+                data-unread={isUnread(match, latest[match.id], owner.id) || undefined}>
                 <PetPicture pet={match.theirPet} />
                 <div>
-                  <strong>{match.theirPet.name}</strong>
+                  <strong>{match.theirPet.name}<span className="visually-hidden">{isUnread(match, latest[match.id], owner.id) && ', unread'}</span></strong>
                   <p>{preview(latest[match.id], owner.id) ?? `Likes ${match.myPet.name} back`}</p>
                 </div>
                 <time dateTime={lastActive(match).toISOString()}>{shortTime(lastActive(match))}</time>

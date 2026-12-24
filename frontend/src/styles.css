@@ -123,6 +123,7 @@ input[type='range']:active::-moz-range-thumb { transform: scale(1.15); }
 .header nav { display: flex; gap: 6px; margin-right: auto; }
 .header nav a { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 22px; font-weight: 600; color: var(--slate); transition: transform 160ms var(--ease-out); }
 .header nav a.active { background: var(--mist); color: var(--ink); }
+.badge { min-width: 22px; padding: 0 6px; border-radius: 11px; background: var(--ball); color: var(--ink); font-size: 0.8125rem; font-weight: 700; line-height: 22px; text-align: center; }
 @media (hover: hover) and (pointer: fine) { .header nav a:hover { color: var(--ink); } }
 
 main { width: 100%; max-width: 1120px; margin: 0 auto; padding: 32px var(--gutter) 48px; }
@@ -265,7 +266,10 @@ main { width: 100%; max-width: 1120px; margin: 0 auto; padding: 32px var(--gutte
 @media (hover: hover) and (pointer: fine) { .match-list a:hover { background: var(--white); } }
 .match-list .picture { width: 56px; height: 56px; border-radius: 50%; }
 .match-list p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--slate); }
-.match-list time { align-self: start; padding-top: 5px; font-size: 0.8125rem; color: var(--slate); }
+/* Unread is marked with the other pet's tag from the leash. */
+.match-list a[data-unread]::after { content: ''; grid-area: 1 / 3; align-self: end; justify-self: end; width: 16px; height: 16px; margin-bottom: 4px; border: 3px solid var(--blue); border-radius: 50%; background: var(--ball); }
+.match-list a[data-unread] p { font-weight: 650; color: var(--ink); }
+.match-list time { grid-area: 1 / 3; align-self: start; padding-top: 5px; font-size: 0.8125rem; color: var(--slate); }
 .chat, .chat-none { height: calc(100dvh - 72px - 80px); min-height: 420px; border-radius: 28px; background: var(--white); overflow: hidden; }
 .chat-none { display: grid; place-items: center; padding: 24px; color: var(--slate); }
 .chat { display: flex; flex-direction: column; }
@@ -335,7 +339,8 @@ main { width: 100%; max-width: 1120px; margin: 0 auto; padding: 32px var(--gutte
 @media (max-width: 860px) {
   .header { padding-block: 10px; justify-content: space-between; }
   .header nav { position: fixed; z-index: 4; inset: auto 0 0; margin: 0; gap: 0; padding: 6px 12px max(6px, env(safe-area-inset-bottom)); background: var(--white); border-top: 1.5px solid var(--sky); }
-  .header nav a { flex: 1; flex-direction: column; justify-content: center; gap: 2px; min-height: 52px; padding: 0; font-size: 0.8125rem; }
+  .header nav a { flex: 1; flex-direction: column; justify-content: center; gap: 2px; min-height: 52px; padding: 0; font-size: 0.8125rem; position: relative; }
+  .badge { position: absolute; top: 8px; left: calc(50% + 8px); }
   main:not(.signin) { padding: 20px var(--gutter) 100px; }
 
   .signin { grid-template-columns: 1fr; }

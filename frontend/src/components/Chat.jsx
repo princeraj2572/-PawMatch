@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../api.js'
 import { useLive } from '../live.jsx'
-import { merge, startsDay, startsRun } from '../messages.js'
+import { isUnread, merge, startsDay, startsRun } from '../messages.js'
 import { age } from '../pet.js'
 import { useSession } from '../session.jsx'
 import { verdict } from './Compatibility.jsx'
@@ -15,7 +15,7 @@ const day = (date) => new Date(date).toLocaleDateString([], { weekday: 'long', d
 
 export default function Chat({ match }) {
   const { owner } = useSession()
-  const { connected, connections, onMessage, addMessage } = useLive()
+  const { connected, connections, onMessage, addMessage, markRead } = useLive()
   const { myPet, theirPet, compatibility } = match
   const path = `/matches/${match.id}/messages`
 
@@ -64,6 +64,16 @@ export default function Chat({ match }) {
   useLayoutEffect(() => {
     if (atEnd.current) list.current.scrollTop = list.current.scrollHeight
   }, [newest, outbox])
+
+  // Reading means having the chat open in a tab that can be seen.
+  const unread = isUnread(match, messages.at(-1), owner.id)
+  useEffect(() => {
+    if (!unread) return
+    const read = () => { if (!document.hidden) markRead(match.id, newest) }
+    read()
+    document.addEventListener('visibilitychange', read)
+    return () => document.removeEventListener('visibilitychange', read)
+  }, [unread, newest, match.id, markRead])
 
   const onScroll = () => {
     const { scrollHeight, scrollTop, clientHeight } = list.current
