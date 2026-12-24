@@ -260,9 +260,9 @@ main { width: 100%; max-width: 1120px; margin: 0 auto; padding: 32px var(--gutte
 .matches { flex: 1; min-height: 0; display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 24px; }
 .match-list { display: grid; gap: 16px; align-content: start; min-width: 0; }
 .match-list ul { display: grid; gap: 4px; }
-.match-list a { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px; border-radius: 20px; }
+.match-list a { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px; border-radius: 20px; transition: transform 160ms var(--ease-out); }
 .match-list a[aria-current] { background: var(--white); }
-@media (hover: hover) { .match-list a:hover { background: var(--white); } }
+@media (hover: hover) and (pointer: fine) { .match-list a:hover { background: var(--white); } }
 .match-list .picture { width: 56px; height: 56px; border-radius: 50%; }
 .match-list p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--slate); }
 .match-list time { align-self: start; padding-top: 5px; font-size: 0.8125rem; color: var(--slate); }
@@ -273,22 +273,22 @@ main { width: 100%; max-width: 1120px; margin: 0 auto; padding: 32px var(--gutte
 .chat header .picture { width: 52px; height: 52px; flex: none; border-radius: 50%; }
 .chat header h2 { font-size: 1.25rem; }
 .chat header p { color: var(--slate); font-size: 0.9375rem; }
-.chat header .chat-score { display: flex; align-items: center; gap: 10px; margin-left: auto; max-width: 180px; line-height: 1.25; }
+.chat header .chat-score { display: flex; align-items: center; gap: 10px; margin-left: auto; line-height: 1.25; }
+.chat-score span { max-width: 13ch; }
 .chat-score strong { font-size: 1.75rem; font-weight: 850; font-stretch: 120%; color: var(--blue); }
 .chat-back { display: none; padding: 10px; margin: -10px; }
-.chat-log { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 20px; }
+.chat-log { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px; }
 .chat-log:focus-visible { outline-offset: -3px; }
-.chat-log > .link { align-self: center; }
-.chat-day { align-self: center; margin: 12px 0; font-size: 0.875rem; color: var(--slate); }
-.bubble { align-self: flex-start; max-width: min(78%, 52ch); padding: 9px 15px; border-radius: 20px 20px 20px 6px; background: var(--mist); }
-.bubble[data-mine] { align-self: flex-end; border-radius: 20px 20px 6px 20px; background: var(--blue); color: var(--white); }
-.bubble p { white-space: pre-wrap; overflow-wrap: anywhere; }
-.bubble time { display: block; font-size: 0.75rem; color: var(--slate); }
-.bubble[data-mine] time { color: #d5deff; text-align: right; }
-.chat > .notice { margin: 0 16px; }
-.chat-form { display: flex; align-items: flex-end; gap: 10px; padding: 14px 16px 16px; }
-.chat-form textarea { flex: 1; max-height: 160px; border-radius: 24px; padding-inline: 20px; field-sizing: content; resize: none; }
-
+.chat-log > .link { display: block; margin: 0 auto; }
+.chat-start { display: grid; justify-items: center; align-content: center; gap: 18px; height: 100%; text-align: center; color: var(--slate); }
+.chat-start > div { display: flex; }
+.chat-start .picture { width: 96px; height: 96px; border-radius: 50%; border: 4px solid var(--white); }
+.chat-start .picture + .picture { margin-left: -16px; }
+.chat-start p { max-width: 34ch; }
+.chat-row { display: grid; justify-items: start; }
+.chat-row [data-mine] { justify-self: end; }
+.chat-day { justify-self: center; margin: 14px 0 4px; font-size: 0.875rem; color: var(--slate); }
+.chat-row time, .chat-sending { margin: 4px 6px 0; font-size: 0.75rem; color: var(--slate); }
 /* Only worth saying when it takes a while. */
 .chat-sending { animation: appear 200ms 800ms backwards; }
 .chat-failed { justify-self: end; margin: 4px 6px 0; font-size: 0.875rem; color: var(--danger); text-align: right; }
@@ -354,9 +354,9 @@ main { width: 100%; max-width: 1120px; margin: 0 auto; padding: 32px var(--gutte
   .matches { grid-template-columns: 1fr; }
   .chat-none, .matches.has-open .match-list { display: none; }
   main.matches.has-open { padding: 0 0 66px; }
-  .chat { height: calc(100dvh - 64px - 66px); border-radius: 0; }
+  .chat { height: calc(100dvh - 52px - 66px); border-radius: 0; }
   .chat-back { display: block; }
-  .chat header .chat-score { font-size: 0; gap: 0; }
+  .chat-score span { display: none; }
 
   .toast-region { right: 16px; justify-items: center; }
 
