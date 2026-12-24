@@ -22,11 +22,11 @@ sides like each other.
 | | |
 |---|---|
 | **Create an account**<br>![The form for a new account](docs/screenshots/create-account.png) | **Swiping**<br>![A card dragged to the right with a Like stamp](docs/screenshots/discover-swiping.png) |
-| **Match alert for the other owner**<br>![An alert in the header saying Biscuit likes Chikoo back](docs/screenshots/match-alert.png) | **Matches**<br>![A list of three matches](docs/screenshots/matches.png) |
+| **Match alert for the other owner**<br>![An alert in the header saying Biscuit likes Chikoo back](docs/screenshots/match-alert.png) | **Matches**<br>![A list of three matches, one with an unread message](docs/screenshots/matches.png) |
 | **A new chat**<br>![An empty chat that suggests a first question](docs/screenshots/chat-start.png) | **My pets**<br>![Two pets with their portraits](docs/screenshots/my-pets.png) |
 | **Add a pet**<br>![An empty pet profile](docs/screenshots/add-pet.png) | **Everyone met**<br>![A sleepy Biscuit after the last card](docs/screenshots/discover-everyone-met.png) |
 | **No matches yet**<br>![The matches page before the first match](docs/screenshots/matches-empty.png) | **No pets yet, Discover**<br>![Discover asking for a pet first](docs/screenshots/discover-no-pets.png) |
-| **No pets yet, My pets**<br>![My pets before the first pet is added](docs/screenshots/my-pets-empty.png) | |
+| **No pets yet, My pets**<br>![My pets before the first pet is added](docs/screenshots/my-pets-empty.png) | **Blocking an owner**<br>![A dialog that asks before blocking Ananya](docs/screenshots/block.png) |
 
 | Phone: Sign in | Matches | Edit a pet |
 |---|---|---|
@@ -40,6 +40,8 @@ sides like each other.
 - **Swipe deck** by drag, button or arrow key, best fits first. You can swipe as each of your pets.
 - **Live matches and chat** over WebSocket. Missed messages load after a dropped connection, and a message
   that fails to send can be tried again.
+- **Unread marks** in the menu, the match list and the browser tab, in step on all your devices.
+- **Blocking**, which ends the chat and hides two owners' pets from each other.
 - **Portraits** drawn from each pet's breed and temperament, or your own photo.
 - **Phone and desktop** layouts, keyboard swiping, and calmer motion for people who ask for it.
 
