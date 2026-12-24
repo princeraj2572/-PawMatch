@@ -1,18 +1,16 @@
 import { useState } from 'react'
 import { api, withoutField } from '../api.js'
+import EnergyDemo from '../components/EnergyDemo.jsx'
 import Field from '../components/Field.jsx'
-import Portrait from '../components/Portrait.jsx'
 import { useSession } from '../session.jsx'
-
-const COLLIE = { species: 'DOG', ears: 'folded', coat: '#2B2D3A', accent: '#FFFFFF', marking: 'blaze' }
-const GOLDEN = { species: 'DOG', ears: 'floppy', coat: '#D9973F', accent: '#F2D09A', marking: 'plain' }
-const HAPPY = { energy: 5, playfulness: 3, sociability: 5, assertiveness: 2 }
+import { useTitle } from '../title.js'
 
 export default function SignIn() {
   const { signIn } = useSession()
   const [joining, setJoining] = useState(false)
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
+  useTitle(joining ? 'Create your account' : 'Sign in')
 
   const submit = async (event) => {
     event.preventDefault()
@@ -35,14 +33,8 @@ export default function SignIn() {
       <section className="signin-hero">
         <p className="brand">PawMatch</p>
         <h1>Find your pet a friend who plays the same way</h1>
-        <p>Describe your dog or cat, meet pets who suit them by breed and temperament, then arrange a playdate with their owner.</p>
-        <div className="signin-pair">
-          <Portrait breed={COLLIE} temperament={HAPPY} collar="#ffdd33" />
-          <Portrait breed={GOLDEN} temperament={HAPPY} collar="#ffdd33" />
-          <svg className="signin-leash" viewBox="0 0 400 200" aria-hidden="true">
-            <path d="M150 166 C165 204 235 204 250 166" fill="none" stroke="#ffdd33" strokeWidth="7" strokeLinecap="round" />
-          </svg>
-        </div>
+        <p>Meet dogs and cats who suit yours by breed and temperament, then arrange a playdate with their owner.</p>
+        <EnergyDemo />
       </section>
 
       <section className="signin-panel">
@@ -58,7 +50,7 @@ export default function SignIn() {
           <Field label="Password" name="password" type="password" error={fields.password}
             autoComplete={joining ? 'new-password' : 'current-password'} hint={joining ? 'At least 8 characters' : undefined} />
           {error && <p className="notice" role="alert">{error.message}</p>}
-          <button className="button primary" disabled={busy}>{joining ? 'Create account' : 'Sign in'}</button>
+          <button className="button primary" disabled={busy}>{joining ? (busy ? 'Creating account' : 'Create account') : (busy ? 'Signing in' : 'Sign in')}</button>
         </form>
         <p className="signin-switch">
           {joining ? 'Already have an account?' : 'New to PawMatch?'}{' '}
