@@ -45,15 +45,6 @@ sides like each other.
 
 Built with Java 17, Spring Boot 4, STOMP over WebSocket, MySQL 8.4 and React 19.
 
-## Documents
-
-| Document | What it covers |
-|---|---|
-| [Handoff](docs/HANDOFF.md) | Start here to take over: current state, where to change things, what's next |
-| [Architecture](docs/ARCHITECTURE.md) | The parts, the API, the data and how matching and chat work |
-| [Decisions](docs/DECISIONS.md) | Why it is built this way, and when to think again |
-| [Plan](docs/PLAN.md) | The product rules, scoring, design and what was left out |
-
 ## Run it
 
 You need Java 17 or newer, Node 22.22 or newer, and Docker.
