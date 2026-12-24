@@ -2,9 +2,11 @@ import { Link } from 'react-router'
 import PetPicture from '../components/PetPicture.jsx'
 import { age } from '../pet.js'
 import { useSession } from '../session.jsx'
+import { useTitle } from '../title.js'
 
 export default function Pets() {
   const { pets } = useSession()
+  useTitle('My pets')
 
   if (pets.length === 0) {
     return (

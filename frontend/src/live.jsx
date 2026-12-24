@@ -11,7 +11,8 @@ export function LiveProvider({ children }) {
   const [latest, setLatest] = useState({})
   const [connected, setConnected] = useState(true)
   const [connections, setConnections] = useState(0)
-  const [newMatch, setNewMatch] = useState(null)
+  // Kept after it closes, so the message is still there while it slides away.
+  const [matchAlert, setMatchAlert] = useState({ match: null, open: false })
   const [error, setError] = useState(null)
   const listeners = useRef(new Set())
 
@@ -29,6 +30,8 @@ export function LiveProvider({ children }) {
     listeners.current.add(listener)
     return () => listeners.current.delete(listener)
   }, [])
+
+  const closeMatchAlert = useCallback(() => setMatchAlert((now) => ({ ...now, open: false })), [])
 
   const refresh = useCallback(async () => {
     setError(null)
@@ -54,7 +57,7 @@ export function LiveProvider({ children }) {
           if (type === 'MESSAGE') addMessage(payload)
           if (type === 'MATCH') {
             addMatch(payload)
-            setNewMatch(payload)
+            setMatchAlert({ match: payload, open: true })
           }
         })
         setConnected(true)
@@ -74,7 +77,7 @@ export function LiveProvider({ children }) {
   }, [addMatch, addMessage, refresh])
 
   return (
-    <LiveContext value={{ matches, latest, connected, connections, newMatch, setNewMatch, addMatch, addMessage, onMessage, error, refresh }}>
+    <LiveContext value={{ matches, latest, connected, connections, matchAlert, closeMatchAlert, addMatch, addMessage, onMessage, error, refresh }}>
       {children}
     </LiveContext>
   )

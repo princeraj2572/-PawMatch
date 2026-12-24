@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Link, Navigate, NavLink, Route, Routes } from 'react-router'
 import Icon from './components/Icon.jsx'
+import PetPicture from './components/PetPicture.jsx'
 import { LiveProvider, useLive } from './live.jsx'
 import Discover from './pages/Discover.jsx'
 import Matches from './pages/Matches.jsx'
@@ -57,19 +58,30 @@ function Header() {
 
 /** Tells an owner about a match the other side has just completed. */
 function MatchToast() {
-  const { newMatch, setNewMatch } = useLive()
+  const { matchAlert: { match, open }, closeMatchAlert } = useLive()
 
+  // Only counts down while the page can be seen.
   useEffect(() => {
-    if (!newMatch) return
-    const timer = setTimeout(() => setNewMatch(null), 8000)
-    return () => clearTimeout(timer)
-  }, [newMatch, setNewMatch])
+    if (!open) return
+    let timer
+    const count = () => {
+      clearTimeout(timer)
+      if (!document.hidden) timer = setTimeout(closeMatchAlert, 8000)
+    }
+    count()
+    document.addEventListener('visibilitychange', count)
+    return () => {
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', count)
+    }
+  }, [match, open, closeMatchAlert])
 
   return (
     <div className="toast-region" role="status">
-      {newMatch && (
-        <Link className="toast" to={`/matches/${newMatch.id}`} onClick={() => setNewMatch(null)}>
-          {newMatch.theirPet.name} likes {newMatch.myPet.name} back. <u>Say hello</u>
+      {match && (
+        <Link className="toast" data-open={open || undefined} inert={!open} to={`/matches/${match.id}`} onClick={closeMatchAlert}>
+          <PetPicture pet={match.theirPet} />
+          <span>{match.theirPet.name} likes {match.myPet.name} back. <u>Say hello</u></span>
         </Link>
       )}
     </div>

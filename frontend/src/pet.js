@@ -26,3 +26,5 @@ export async function shrinkPhoto(file) {
   canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height)
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.88))
 }
+
+export const closeness = (a, b) => ['The same', 'Close', 'Some difference', 'Quite different', 'Opposites'][Math.abs(a - b)]

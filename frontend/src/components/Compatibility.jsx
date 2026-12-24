@@ -1,4 +1,5 @@
-import { TRAITS } from '../pet.js'
+import { closeness, TRAITS } from '../pet.js'
+import PetPicture from './PetPicture.jsx'
 
 /** The score for a pair, with each trait drawn as a leash: the shorter it is, the more alike they are. */
 export default function Compatibility({ mine, theirs, compatibility }) {
@@ -11,9 +12,10 @@ export default function Compatibility({ mine, theirs, compatibility }) {
 
       <div className="compat-part">
         <h3>Temperament<span>{compatibility.temperament}</span></h3>
-        <p className="compat-key">
-          <i data-tag="mine" />{mine.name}<i data-tag="theirs" />{theirs.name}
-        </p>
+        <div className="compat-key">
+          <p data-tag="mine"><PetPicture pet={mine} />{mine.name}</p>
+          <p data-tag="theirs"><PetPicture key={theirs.id} pet={theirs} />{theirs.name}</p>
+        </div>
         {TRAITS.map(({ key, label }) => (
           <Leash key={key} label={label} mine={mine.temperament[key]} theirs={theirs.temperament[key]}
             note={key === 'assertiveness' ? clash : closeness} />
@@ -29,21 +31,20 @@ export default function Compatibility({ mine, theirs, compatibility }) {
 }
 
 function Leash({ label, mine, theirs, note }) {
-  const at = (value) => `${(value - 1) * 25}%`
+  // The track is a size container, so 25cqw is one step along it.
+  const at = (value) => `translateX(${(value - 1) * 25}cqw)`
   return (
     <div className="leash">
       <p>{label}<span>{note(mine, theirs)}</span></p>
       <div className="leash-track" aria-hidden="true">
-        <div className="leash-lead" style={{ left: at(Math.min(mine, theirs)), right: `calc(100% - ${at(Math.max(mine, theirs))})` }} />
-        {mine === theirs
-          ? <i data-tag="both" style={{ left: at(mine) }} />
-          : <><i data-tag="mine" style={{ left: at(mine) }} /><i data-tag="theirs" style={{ left: at(theirs) }} /></>}
+        <div className="leash-lead" style={{ transform: `${at(Math.min(mine, theirs))} scaleX(${Math.abs(mine - theirs) / 4})` }} />
+        <i data-tag="mine" style={{ transform: at(mine) }} />
+        <i data-tag="theirs" data-half={mine === theirs || undefined} style={{ transform: at(theirs) }} />
       </div>
     </div>
   )
 }
 
-const closeness = (a, b) => ['The same', 'Close', 'Some difference', 'Quite different', 'Opposites'][Math.abs(a - b)]
 const clash = (a, b) => (a + b <= 6 ? "Won't clash" : a + b <= 8 ? 'Might clash' : 'Both want to lead')
 
 export const verdict = (total) =>

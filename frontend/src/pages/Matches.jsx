@@ -3,11 +3,14 @@ import Chat from '../components/Chat.jsx'
 import PetPicture from '../components/PetPicture.jsx'
 import { useLive } from '../live.jsx'
 import { useSession } from '../session.jsx'
+import { useTitle } from '../title.js'
 
 export default function Matches() {
   const { matchId } = useParams()
   const { matches, latest, error, refresh } = useLive()
-  const { owner } = useSession()
+  const { owner, pet } = useSession()
+  const open = matches?.find((m) => m.id === Number(matchId))
+  useTitle(open ? open.theirPet.name : 'Matches')
 
   if (!matches) {
     return error && (
@@ -22,8 +25,9 @@ export default function Matches() {
   if (matches.length === 0) {
     return (
       <main className="empty">
+        {pet && <PetPicture pet={pet} mood={{ energy: 3, assertiveness: 1 }} />}
         <h1>No matches yet</h1>
-        <p>When your pet and another like each other, their owner appears here and you can chat.</p>
+        <p>When {pet?.name ?? 'your pet'} and another pet like each other, their owner appears here and you can chat.</p>
         <Link className="button primary" to="/discover">Meet some pets</Link>
       </main>
     )
@@ -31,7 +35,6 @@ export default function Matches() {
 
   const lastActive = (match) => new Date(latest[match.id]?.sentAt ?? match.createdAt)
   const sorted = [...matches].sort((a, b) => lastActive(b) - lastActive(a))
-  const open = matches.find((m) => m.id === Number(matchId))
 
   return (
     <main className={`matches ${open ? 'has-open' : ''}`}>
@@ -44,7 +47,7 @@ export default function Matches() {
                 <PetPicture pet={match.theirPet} />
                 <div>
                   <strong>{match.theirPet.name}</strong>
-                  <p>{preview(latest[match.id], owner.id) ?? `Likes ${match.myPet.name} back. Say hello.`}</p>
+                  <p>{preview(latest[match.id], owner.id) ?? `Likes ${match.myPet.name} back`}</p>
                 </div>
                 <time dateTime={lastActive(match).toISOString()}>{shortTime(lastActive(match))}</time>
               </Link>

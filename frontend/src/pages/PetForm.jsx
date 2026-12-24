@@ -5,6 +5,7 @@ import Field from '../components/Field.jsx'
 import Portrait from '../components/Portrait.jsx'
 import { shrinkPhoto, TRAITS } from '../pet.js'
 import { useSession } from '../session.jsx'
+import { useTitle } from '../title.js'
 
 const NEW_PET = { name: '', birthDate: '', bio: '', temperament: { energy: 3, playfulness: 3, sociability: 3, assertiveness: 3 } }
 
@@ -23,6 +24,7 @@ export default function PetForm() {
   const [error, setError] = useState(location.state?.error ?? null)
   const [busy, setBusy] = useState(false)
   const removal = useRef(null)
+  useTitle(existing ? `Edit ${existing.name}` : 'Add a pet')
 
   useEffect(() => { api.get('/breeds').then(setBreeds, setError) }, [])
 
@@ -138,7 +140,7 @@ export default function PetForm() {
           <legend>Temperament</legend>
           {TRAITS.map(({ key, label, low, high }) => (
             <label key={key}>
-              <span>{label}</span>
+              <span>{label}<b>{form.temperament[key]} of 5</b></span>
               <input type="range" min="1" max="5" value={form.temperament[key]} aria-valuetext={`${form.temperament[key]} of 5`}
                 onChange={(e) => setForm({ ...form, temperament: { ...form.temperament, [key]: Number(e.target.value) } })} />
               <small><span>{low}</span><span>{high}</span></small>
@@ -151,7 +153,7 @@ export default function PetForm() {
 
         {error && <p className="notice" role="alert">{error.message}</p>}
         <div className="form-actions">
-          <button className="button primary" disabled={busy}>{existing ? 'Save changes' : 'Add pet'}</button>
+          <button className="button primary" disabled={busy}>{existing ? (busy ? 'Saving changes' : 'Save changes') : (busy ? 'Adding pet' : 'Add pet')}</button>
           {existing && <button type="button" className="link danger" onClick={() => removal.current.showModal()}>Remove {existing.name}</button>}
         </div>
       </form>

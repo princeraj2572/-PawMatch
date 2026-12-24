@@ -8,9 +8,13 @@ import PetPicture from '../components/PetPicture.jsx'
 import SwipeCard from '../components/SwipeCard.jsx'
 import { useLive } from '../live.jsx'
 import { useSession } from '../session.jsx'
+import { useTitle } from '../title.js'
+
+const FLIGHT = 400
 
 export default function Discover() {
   const { pets, pet, choosePet } = useSession()
+  useTitle('Discover')
 
   if (!pet) {
     return (
@@ -27,12 +31,13 @@ export default function Discover() {
       <div className="discover-top">
         <h1>Friends for {pet.name}</h1>
         {pets.length > 1 && (
-          <label className="switcher">
-            Swiping as
-            <select value={pet.id} onChange={(e) => choosePet(Number(e.target.value))}>
-              {pets.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
-          </label>
+          <div className="switcher" role="group" aria-label="Swipe as">
+            {pets.map((p) => (
+              <button key={p.id} aria-pressed={p.id === pet.id} onClick={() => choosePet(p.id)}>
+                <PetPicture pet={p} />{p.name}
+              </button>
+            ))}
+          </div>
         )}
       </div>
       <Deck key={pet.id} pet={pet} />
@@ -43,6 +48,7 @@ export default function Discover() {
 function Deck({ pet }) {
   const { addMatch } = useLive()
   const [deck, setDeck] = useState(null)
+  const [gone, setGone] = useState([])
   const [match, setMatch] = useState(null)
   const [error, setError] = useState(null)
   const card = useRef(null)
@@ -62,11 +68,16 @@ function Deck({ pet }) {
   useEffect(() => { deal() }, [deal])
 
   const top = deck?.[0]
+  const without = (all) => all.filter((c) => c !== top)
 
   const swiped = (liked) => {
     const rest = deck.slice(1)
-    setDeck(rest)
+    setDeck(rest.length ? rest : null)
     setError(null)
+    // Flies off on its own, so the next card is ready straight away.
+    setGone((all) => [top, ...all])
+    setTimeout(() => setGone(without), FLIGHT)
+
     saving.current = saving.current.then(async () => {
       try {
         const result = await api.post(`/pets/${pet.id}/swipes`, { targetId: top.pet.id, liked })
@@ -75,22 +86,36 @@ function Deck({ pet }) {
           setMatch(result.match)
         }
       } catch (e) {
-        setDeck((now) => [top, ...(now ?? [])])
+        setGone(without)
+        setDeck((now) => [top, ...(now ?? []).filter((c) => c.pet.id !== top.pet.id)])
         setError(e)
       }
     })
     if (rest.length === 0) deal()
   }
 
+  /** Arrow keys get pressed over and over, so they skip the animation. */
+  const swipeNow = (liked) => {
+    swiped(liked)
+    setGone(without)
+  }
+
   useEffect(() => {
     const onKey = (event) => {
-      if (match || event.repeat || event.target.closest('input, select, textarea')) return
-      if (event.key === 'ArrowLeft') card.current?.fling(false)
-      if (event.key === 'ArrowRight') card.current?.fling(true)
+      if (!top || match || event.repeat || event.target.closest('input, textarea')) return
+      if (event.key === 'ArrowLeft') swipeNow(false)
+      if (event.key === 'ArrowRight') swipeNow(true)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [match])
+  })
+
+  // Kept in this order so React never has to move a card's element, which would cut its animation short.
+  const cards = [
+    ...(deck?.[1] ? [{ ...deck[1], place: 'next' }] : []),
+    ...(top ? [{ ...top, place: 'top' }] : []),
+    ...gone.filter((c) => c !== top).map((c) => ({ ...c, place: 'gone' })),
+  ]
 
   return (
     <>
@@ -100,24 +125,32 @@ function Deck({ pet }) {
         </p>
       )}
 
-      {top && (
+      {(cards.length > 0 || (!deck && !error)) && (
         <div className="deck-layout">
           <div className="deck">
-            {deck[1] && <div className="card card-next" key={deck[1].pet.id} aria-hidden="true"><PetPicture pet={deck[1].pet} /></div>}
-            <SwipeCard key={top.pet.id} ref={card} pet={top.pet} score={top.compatibility.total} onSwipe={swiped} />
+            {!top && <div className="card card-waiting" aria-hidden="true" />}
+            {cards.map(({ pet: theirs, compatibility, place }) => (
+              <SwipeCard key={theirs.id} ref={place === 'top' ? card : null} pet={theirs} score={compatibility.total}
+                place={place} onSwipe={swiped} />
+            ))}
           </div>
-          <div className="deck-actions">
-            <button className="button pass" onClick={() => card.current.fling(false)}><Icon name="pass" />Pass</button>
-            <button className="button ball" onClick={() => card.current.fling(true)}><Icon name="like" />Like</button>
-          </div>
-          <Compatibility mine={pet} theirs={top.pet} compatibility={top.compatibility} />
+          {top && (
+            <>
+              <div className="deck-actions">
+                <button className="button pass" onClick={() => card.current.fling(false)}><Icon name="pass" />Pass</button>
+                <button className="button ball" onClick={() => card.current.fling(true)}><Icon name="like" />Like</button>
+              </div>
+              <Compatibility mine={pet} theirs={top.pet} compatibility={top.compatibility} />
+            </>
+          )}
         </div>
       )}
 
-      {deck?.length === 0 && !error && (
+      {deck?.length === 0 && cards.length === 0 && !error && (
         <div className="empty">
+          <PetPicture pet={pet} mood={{ energy: 1 }} />
           <h2>{pet.name} has met everyone for now</h2>
-          <p>New {pet.breed.species === 'DOG' ? 'dogs' : 'cats'} will show up here as they join.</p>
+          <p>Time for a nap. New {pet.breed.species === 'DOG' ? 'dogs' : 'cats'} will show up here as they join.</p>
           <button className="button primary" onClick={deal}>Check again</button>
         </div>
       )}
