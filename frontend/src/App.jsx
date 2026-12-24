@@ -1,8 +1,12 @@
+import { Link, Navigate, NavLink, Route, Routes } from 'react-router'
+import Icon from './components/Icon.jsx'
+import PetForm from './pages/PetForm.jsx'
+import Pets from './pages/Pets.jsx'
 import SignIn from './pages/SignIn.jsx'
 import { useSession } from './session.jsx'
 
 export default function App() {
-  const { owner, error, retry, signOut } = useSession()
+  const { owner, error, retry } = useSession()
 
   if (error) {
     return (
@@ -18,13 +22,26 @@ export default function App() {
 
   return (
     <>
-      <header className="header">
-        <span className="brand">PawMatch</span>
-        <button className="link" onClick={signOut}>Sign out</button>
-      </header>
-      <main className="empty">
-        <h1>Welcome, {owner.name}</h1>
-      </main>
+      <Header />
+      <Routes>
+        <Route path="/pets" element={<Pets />} />
+        <Route path="/pets/new" element={<PetForm key="new" />} />
+        <Route path="/pets/:petId" element={<PetForm />} />
+        <Route path="*" element={<Navigate to="/pets" replace />} />
+      </Routes>
     </>
+  )
+}
+
+function Header() {
+  const { signOut } = useSession()
+  return (
+    <header className="header">
+      <Link to="/" className="brand">PawMatch</Link>
+      <nav aria-label="Main">
+        <NavLink to="/pets"><Icon name="pets" />My pets</NavLink>
+      </nav>
+      <button className="link" onClick={signOut}>Sign out</button>
+    </header>
   )
 }
