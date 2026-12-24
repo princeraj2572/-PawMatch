@@ -30,13 +30,16 @@ class MatchService {
 
 	private final MatchRepository matches;
 
+	private final BlockRepository blocks;
+
 	private final ApplicationEventPublisher events;
 
-	MatchService(PetRepository pets, SwipeRepository swipes, MatchRepository matches,
+	MatchService(PetRepository pets, SwipeRepository swipes, MatchRepository matches, BlockRepository blocks,
 			ApplicationEventPublisher events) {
 		this.pets = pets;
 		this.swipes = swipes;
 		this.matches = matches;
+		this.blocks = blocks;
 		this.events = events;
 	}
 
@@ -74,6 +77,9 @@ class MatchService {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "These two pets can't be matched");
 		}
 
+		if (blocks.existsBetween(ownerId, target.getOwner().getId())) {
+			throw petNotFound();
+		}
 		if (swipes.existsBySwiperIdAndTargetId(petId, targetId)) {
 			return matches.findByPets(Math.min(petId, targetId), Math.max(petId, targetId))
 				.map(match -> MatchView.of(match, ownerId))
@@ -93,6 +99,17 @@ class MatchService {
 
 	List<MatchView> matches(Long ownerId) {
 		return matches.findAllForOwner(ownerId).stream().map(match -> MatchView.of(match, ownerId)).toList();
+	}
+
+	/** Hides the other owner of a match, with all their pets and chats, from this one and the other way round. */
+	void block(Long ownerId, Long matchId) {
+		Match match = matches.findForOwner(matchId, ownerId)
+			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Match not found"));
+		Pet theirs = match.getPetA().isOwnedBy(ownerId) ? match.getPetB() : match.getPetA();
+		Long theirOwnerId = theirs.getOwner().getId();
+		blocks.save(new Block(ownerId, theirOwnerId));
+		events.publishEvent(new Delivery(ownerId, "REFRESH", null));
+		events.publishEvent(new Delivery(theirOwnerId, "REFRESH", null));
 	}
 
 	private static ResponseStatusException petNotFound() {

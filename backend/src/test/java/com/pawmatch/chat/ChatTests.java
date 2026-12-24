@@ -138,6 +138,23 @@ class ChatTests {
 		assertThat(stranger.put(readUrl, "{\"messageId\": %s}".formatted(second)).statusCode()).isEqualTo(404);
 	}
 
+	@Test
+	void blockingEndsTheChatForBothOwners() throws Exception {
+		asha.post(messagesUrl, "{\"body\": \"hello\"}");
+		bensEvents.poll(5, TimeUnit.SECONDS);
+		bensEvents.poll(5, TimeUnit.SECONDS);
+
+		assertThat(ben.post(messagesUrl.replace("/messages", "/block"), "").statusCode()).isEqualTo(204);
+
+		assertThat(bensEvents.poll(5, TimeUnit.SECONDS)).contains("\"type\":\"REFRESH\"");
+		for (Browser owner : List.of(asha, ben)) {
+			assertThat(owner.post(messagesUrl, "{\"body\": \"still there?\"}").statusCode()).isEqualTo(404);
+			assertThat(owner.get(messagesUrl).statusCode()).isEqualTo(404);
+			assertThat(owner.get("/api/matches").body()).isEqualTo("[]");
+			assertThat(owner.get("/api/messages/latest").body()).isEqualTo("[]");
+		}
+	}
+
 	/** Asha hears about her match and Ben's two messages before anything else. */
 	private String nextForAsha() {
 		try {

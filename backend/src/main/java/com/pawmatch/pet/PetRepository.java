@@ -23,6 +23,8 @@ public interface PetRepository extends JpaRepository<Pet, Long> {
 			select p from Pet p join fetch p.breed b join fetch p.owner o
 			where b.species = :species and o.id <> :ownerId
 			and not exists (select 1 from Swipe s where s.swiperId = :petId and s.targetId = p.id)
+			and not exists (select 1 from Block x
+				where (x.blockerId = :ownerId and x.blockedId = o.id) or (x.blockerId = o.id and x.blockedId = :ownerId))
 			""")
 	List<Pet> findUnseenBy(Long petId, Long ownerId, Species species);
 

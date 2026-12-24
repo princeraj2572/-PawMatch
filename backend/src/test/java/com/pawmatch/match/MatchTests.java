@@ -97,6 +97,35 @@ class MatchTests {
 		assertThatExceptionOfType(ResponseStatusException.class).isThrownBy(() -> service.deck(me.getId(), theirs));
 	}
 
+	@Test
+	void blockingHidesTwoOwnersFromEachOther() {
+		Owner me = fixtures.owner();
+		Owner them = fixtures.owner();
+		Owner friend = fixtures.owner();
+		Long mine = fixtures.pet(me, "Beagle", Fixtures.CALM);
+		Long myOther = fixtures.pet(me, "Pug", Fixtures.CALM);
+		Long theirs = fixtures.pet(them, "Pug", Fixtures.CALM);
+		Long theirOther = fixtures.pet(them, "Beagle", Fixtures.CALM);
+		Long friends = fixtures.pet(friend, "Pug", Fixtures.CALM);
+		Long blocked = match(me, mine, them, theirs);
+		Long kept = match(me, mine, friend, friends);
+
+		assertThatExceptionOfType(ResponseStatusException.class).isThrownBy(() -> service.block(friend.getId(), blocked));
+		service.block(me.getId(), blocked);
+
+		assertThat(service.matches(me.getId())).extracting(MatchView::id).containsExactly(kept);
+		assertThat(service.matches(them.getId())).isEmpty();
+		assertThat(service.deck(me.getId(), mine)).extracting(c -> c.pet().id()).doesNotContain(theirOther);
+		assertThat(service.deck(them.getId(), theirOther)).extracting(c -> c.pet().id()).doesNotContain(mine, myOther);
+		assertRefused(me, mine, theirOther);
+		assertRefused(them, theirOther, mine);
+	}
+
+	private Long match(Owner one, Long onesPet, Owner other, Long othersPet) {
+		service.swipe(one.getId(), onesPet, othersPet, true);
+		return service.swipe(other.getId(), othersPet, onesPet, true).id();
+	}
+
 	private void assertRefused(Owner owner, Long petId, Long targetId) {
 		assertThatExceptionOfType(ResponseStatusException.class)
 			.isThrownBy(() -> service.swipe(owner.getId(), petId, targetId, true));

@@ -87,6 +87,8 @@ function Deck({ pet }) {
         }
       } catch (e) {
         setGone(without)
+        // Their owner removed the pet or blocked this one, so there is nothing to come back to.
+        if (e.status === 404) return
         setDeck((now) => [top, ...(now ?? []).filter((c) => c.pet.id !== top.pet.id)])
         setError(e)
       }

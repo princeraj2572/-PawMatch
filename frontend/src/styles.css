@@ -361,7 +361,7 @@ main { width: 100%; max-width: 1120px; margin: 0 auto; padding: 32px var(--gutte
   main.matches.has-open { padding: 0 0 66px; }
   .chat { height: calc(100dvh - 52px - 66px); border-radius: 0; }
   .chat-back { display: block; }
-  .chat-score span { display: none; }
+  .chat-breed, .chat-score span { display: none; }
 
   .toast-region { right: 16px; justify-items: center; }
 

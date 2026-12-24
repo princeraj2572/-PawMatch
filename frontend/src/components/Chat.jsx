@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { api } from '../api.js'
 import { useLive } from '../live.jsx'
 import { isUnread, merge, startsDay, startsRun } from '../messages.js'
@@ -15,7 +15,8 @@ const day = (date) => new Date(date).toLocaleDateString([], { weekday: 'long', d
 
 export default function Chat({ match }) {
   const { owner } = useSession()
-  const { connected, connections, onMessage, addMessage, markRead } = useLive()
+  const { connected, connections, onMessage, addMessage, markRead, refresh } = useLive()
+  const navigate = useNavigate()
   const { myPet, theirPet, compatibility } = match
   const path = `/matches/${match.id}/messages`
 
@@ -27,6 +28,7 @@ export default function Chat({ match }) {
   const [draft, setDraft] = useState('')
   const [error, setError] = useState(null)
   const list = useRef(null)
+  const blocking = useRef(null)
   const atEnd = useRef(true)
   const sending = useRef(Promise.resolve())
   const nextKey = useRef(0)
@@ -122,6 +124,17 @@ export default function Chat({ match }) {
     post(key, body)
   }
 
+  const block = async () => {
+    try {
+      await api.post(`/matches/${match.id}/block`)
+      navigate('/matches', { replace: true })
+      refresh()
+    } catch (e) {
+      blocking.current.close()
+      setError(e)
+    }
+  }
+
   const onKeyDown = (event) => {
     if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) send(event)
   }
@@ -133,9 +146,11 @@ export default function Chat({ match }) {
         <PetPicture pet={theirPet} />
         <div>
           <h2>{theirPet.name}</h2>
-          <p>{theirPet.breed.name}, {age(theirPet.birthDate).toLowerCase()}, with {theirPet.ownerName} in {theirPet.city}</p>
+          <p className="chat-breed">{theirPet.breed.name}, {age(theirPet.birthDate).toLowerCase()}</p>
+          <p>Lives with {theirPet.ownerName} in {theirPet.city}</p>
         </div>
         <p className="chat-score"><strong>{compatibility.total}</strong><span>{verdict(compatibility.total)} for {myPet.name}</span></p>
+        <button className="link" onClick={() => blocking.current.showModal()}>Block</button>
       </header>
 
       <div className="chat-log" ref={list} onScroll={onScroll} role="log" tabIndex={0} aria-label="Messages">
@@ -188,6 +203,18 @@ export default function Chat({ match }) {
           aria-label={`Message ${theirPet.ownerName}`} placeholder={`Message ${theirPet.ownerName}`} />
         <button className="button primary" disabled={!draft.trim()}><Icon name="send" />Send</button>
       </form>
+
+      <dialog ref={blocking} className="dialog" aria-labelledby="block-title">
+        <h2 id="block-title">Block {theirPet.ownerName}?</h2>
+        <p>
+          You won't see each other's pets again, and this chat disappears for both of you. We won't tell {theirPet.ownerName} why.
+          It can't be undone.
+        </p>
+        <div className="form-actions">
+          <button className="button danger" onClick={block}>Block {theirPet.ownerName}</button>
+          <button className="button quiet" onClick={() => blocking.current.close()}>Keep chatting</button>
+        </div>
+      </dialog>
     </section>
   )
 }
