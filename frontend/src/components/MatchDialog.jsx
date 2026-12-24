@@ -1,8 +1,10 @@
 import { useEffect, useRef } from 'react'
+import { useNavigate } from 'react-router'
 import PetPicture from './PetPicture.jsx'
 
 export default function MatchDialog({ match, onClose }) {
   const dialog = useRef(null)
+  const navigate = useNavigate()
   const { myPet, theirPet } = match
 
   useEffect(() => dialog.current.showModal(), [])
@@ -17,8 +19,9 @@ export default function MatchDialog({ match, onClose }) {
         </svg>
       </div>
       <h2 id="match-title">{myPet.name} and {theirPet.name} like each other</h2>
-      <p>{theirPet.name} lives with {theirPet.ownerName} in {theirPet.city}.</p>
-      <button className="button ball" onClick={() => dialog.current.close()}>Keep swiping</button>
+      <p>{theirPet.ownerName} can chat with you now.</p>
+      <button className="button ball" onClick={() => navigate(`/matches/${match.id}`)}>Say hello</button>
+      <button className="button quiet-on-blue" onClick={() => dialog.current.close()}>Keep swiping</button>
     </dialog>
   )
 }

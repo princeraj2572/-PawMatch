@@ -9,7 +9,9 @@ import java.util.stream.Collectors;
 import com.pawmatch.pet.Pet;
 import com.pawmatch.pet.PetRepository;
 import com.pawmatch.pet.PetView;
+import com.pawmatch.realtime.Delivery;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -28,10 +30,14 @@ class MatchService {
 
 	private final MatchRepository matches;
 
-	MatchService(PetRepository pets, SwipeRepository swipes, MatchRepository matches) {
+	private final ApplicationEventPublisher events;
+
+	MatchService(PetRepository pets, SwipeRepository swipes, MatchRepository matches,
+			ApplicationEventPublisher events) {
 		this.pets = pets;
 		this.swipes = swipes;
 		this.matches = matches;
+		this.events = events;
 	}
 
 	record Candidate(PetView pet, Compatibility compatibility) {
@@ -77,7 +83,10 @@ class MatchService {
 		if (!liked || !swipes.existsBySwiperIdAndTargetIdAndLikedTrue(targetId, petId)) {
 			return null;
 		}
-		return MatchView.of(matches.save(new Match(mine, target)), ownerId);
+		Match match = matches.save(new Match(mine, target));
+		Long theirOwnerId = target.getOwner().getId();
+		events.publishEvent(new Delivery(theirOwnerId, "MATCH", MatchView.of(match, theirOwnerId)));
+		return MatchView.of(match, ownerId);
 	}
 
 	List<MatchView> matches(Long ownerId) {

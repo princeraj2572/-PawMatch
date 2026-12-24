@@ -6,6 +6,7 @@ import Icon from '../components/Icon.jsx'
 import MatchDialog from '../components/MatchDialog.jsx'
 import PetPicture from '../components/PetPicture.jsx'
 import SwipeCard from '../components/SwipeCard.jsx'
+import { useLive } from '../live.jsx'
 import { useSession } from '../session.jsx'
 
 export default function Discover() {
@@ -40,6 +41,7 @@ export default function Discover() {
 }
 
 function Deck({ pet }) {
+  const { addMatch } = useLive()
   const [deck, setDeck] = useState(null)
   const [match, setMatch] = useState(null)
   const [error, setError] = useState(null)
@@ -68,7 +70,10 @@ function Deck({ pet }) {
     saving.current = saving.current.then(async () => {
       try {
         const result = await api.post(`/pets/${pet.id}/swipes`, { targetId: top.pet.id, liked })
-        if (result.match) setMatch(result.match)
+        if (result.match) {
+          addMatch(result.match)
+          setMatch(result.match)
+        }
       } catch (e) {
         setDeck((now) => [top, ...(now ?? [])])
         setError(e)

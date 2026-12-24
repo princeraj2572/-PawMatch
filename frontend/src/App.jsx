@@ -1,6 +1,9 @@
+import { useEffect } from 'react'
 import { Link, Navigate, NavLink, Route, Routes } from 'react-router'
 import Icon from './components/Icon.jsx'
+import { LiveProvider, useLive } from './live.jsx'
 import Discover from './pages/Discover.jsx'
+import Matches from './pages/Matches.jsx'
 import PetForm from './pages/PetForm.jsx'
 import Pets from './pages/Pets.jsx'
 import SignIn from './pages/SignIn.jsx'
@@ -22,16 +25,18 @@ export default function App() {
   if (owner === null) return <SignIn />
 
   return (
-    <>
+    <LiveProvider key={owner.id}>
       <Header />
       <Routes>
         <Route path="/discover" element={<Discover />} />
+        <Route path="/matches/:matchId?" element={<Matches />} />
         <Route path="/pets" element={<Pets />} />
         <Route path="/pets/new" element={<PetForm key="new" />} />
         <Route path="/pets/:petId" element={<PetForm />} />
         <Route path="*" element={<Navigate to="/discover" replace />} />
       </Routes>
-    </>
+      <MatchToast />
+    </LiveProvider>
   )
 }
 
@@ -39,12 +44,34 @@ function Header() {
   const { signOut } = useSession()
   return (
     <header className="header">
-      <Link to="/" className="brand">PawMatch</Link>
+      <Link to="/discover" className="brand">PawMatch</Link>
       <nav aria-label="Main">
         <NavLink to="/discover"><Icon name="discover" />Discover</NavLink>
+        <NavLink to="/matches"><Icon name="matches" />Matches</NavLink>
         <NavLink to="/pets"><Icon name="pets" />My pets</NavLink>
       </nav>
       <button className="link" onClick={signOut}>Sign out</button>
     </header>
+  )
+}
+
+/** Tells an owner about a match the other side has just completed. */
+function MatchToast() {
+  const { newMatch, setNewMatch } = useLive()
+
+  useEffect(() => {
+    if (!newMatch) return
+    const timer = setTimeout(() => setNewMatch(null), 8000)
+    return () => clearTimeout(timer)
+  }, [newMatch, setNewMatch])
+
+  return (
+    <div className="toast-region" role="status">
+      {newMatch && (
+        <Link className="toast" to={`/matches/${newMatch.id}`} onClick={() => setNewMatch(null)}>
+          {newMatch.theirPet.name} likes {newMatch.myPet.name} back. <u>Say hello</u>
+        </Link>
+      )}
+    </div>
   )
 }
