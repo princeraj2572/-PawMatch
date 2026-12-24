@@ -1,0 +1,91 @@
+package com.pawmatch.match;
+
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+import com.pawmatch.pet.Pet;
+import com.pawmatch.pet.PetRepository;
+import com.pawmatch.pet.PetView;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+@Service
+@Transactional
+class MatchService {
+
+	private static final int DECK_SIZE = 20;
+
+	private final PetRepository pets;
+
+	private final SwipeRepository swipes;
+
+	private final MatchRepository matches;
+
+	MatchService(PetRepository pets, SwipeRepository swipes, MatchRepository matches) {
+		this.pets = pets;
+		this.swipes = swipes;
+		this.matches = matches;
+	}
+
+	record Candidate(PetView pet, Compatibility compatibility) {
+	}
+
+	// shortcut: scores every unseen pet in memory, rank in SQL once a species has tens of thousands
+	List<Candidate> deck(Long ownerId, Long petId) {
+		Pet mine = pets.findByIdAndOwnerId(petId, ownerId).orElseThrow(MatchService::petNotFound);
+		return pets.findUnseenBy(petId, ownerId, mine.getBreed().getSpecies())
+			.stream()
+			.map(other -> new Candidate(PetView.of(other), Compatibility.between(mine, other)))
+			.sorted(Comparator.comparingInt((Candidate c) -> c.compatibility().total()).reversed())
+			.limit(DECK_SIZE)
+			.toList();
+	}
+
+	/**
+	 * Records a swipe and returns the match it completes, or null. Repeating a swipe changes nothing.
+	 * <p>
+	 * Both pets are locked first and reads see committed data, so when two owners like each other at
+	 * the same moment the second one always finds the first one's like.
+	 */
+	@Transactional(isolation = Isolation.READ_COMMITTED)
+	MatchView swipe(Long ownerId, Long petId, Long targetId, boolean liked) {
+		Map<Long, Pet> pair = pets.lockAll(List.of(petId, targetId))
+			.stream()
+			.collect(Collectors.toMap(Pet::getId, Function.identity()));
+		Pet mine = pair.get(petId);
+		Pet target = pair.get(targetId);
+		if (mine == null || !mine.isOwnedBy(ownerId) || target == null) {
+			throw petNotFound();
+		}
+		if (target.isOwnedBy(ownerId) || target.getBreed().getSpecies() != mine.getBreed().getSpecies()) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "These two pets can't be matched");
+		}
+
+		if (swipes.existsBySwiperIdAndTargetId(petId, targetId)) {
+			return matches.findByPets(Math.min(petId, targetId), Math.max(petId, targetId))
+				.map(match -> MatchView.of(match, ownerId))
+				.orElse(null);
+		}
+		swipes.save(new Swipe(petId, targetId, liked));
+		if (!liked || !swipes.existsBySwiperIdAndTargetIdAndLikedTrue(targetId, petId)) {
+			return null;
+		}
+		return MatchView.of(matches.save(new Match(mine, target)), ownerId);
+	}
+
+	List<MatchView> matches(Long ownerId) {
+		return matches.findAllForOwner(ownerId).stream().map(match -> MatchView.of(match, ownerId)).toList();
+	}
+
+	private static ResponseStatusException petNotFound() {
+		return new ResponseStatusException(HttpStatus.NOT_FOUND, "Pet not found");
+	}
+
+}
